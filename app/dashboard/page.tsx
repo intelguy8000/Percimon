@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import {
   ShoppingBag,
   TrendingUp,
@@ -10,6 +10,7 @@ import {
   FileText,
   Users,
   Maximize2,
+  BarChart3,
 } from 'lucide-react';
 import { useFilters } from '@/contexts/FilterContext';
 import {
@@ -18,6 +19,9 @@ import {
   HourlyBarChart,
   CategoryTable,
   EmployeeRanking,
+  YearComparisonChart,
+  MonthComparisonChart,
+  WeeklyPatternChart,
 } from '@/components/dashboard';
 import {
   getTodaySales,
@@ -33,10 +37,15 @@ import {
   getHourlySales,
   getSalesByCategory,
   getEmployeeRanking,
+  getYearComparison,
+  getMonthComparison,
+  getWeeklyPattern,
 } from '@/data/mockData';
+import { motion } from 'framer-motion';
 
 export default function DashboardPage() {
   const { selectedStore, dateRange } = useFilters();
+  const [monthComparisonType, setMonthComparisonType] = useState<'previous' | 'lastYear'>('previous');
 
   // Memoize data calculations
   const kpiData = useMemo(() => {
@@ -72,6 +81,14 @@ export default function DashboardPage() {
       employees: getEmployeeRanking(selectedStore, dateRange.start, dateRange.end),
     };
   }, [selectedStore, dateRange]);
+
+  const comparativeData = useMemo(() => {
+    return {
+      yearComparison: getYearComparison(selectedStore),
+      monthComparison: getMonthComparison(selectedStore, monthComparisonType),
+      weeklyPattern: getWeeklyPattern(selectedStore),
+    };
+  }, [selectedStore, monthComparisonType]);
 
   return (
     <div className="space-y-6">
@@ -165,6 +182,56 @@ export default function DashboardPage() {
           />
         </div>
       </div>
+
+      {/* Comparative Analysis Section */}
+      <motion.div
+        initial={{ opacity: 0 }}
+        animate={{ opacity: 1 }}
+        transition={{ delay: 0.3 }}
+      >
+        <div className="flex items-center gap-3 mb-6 mt-8">
+          <div className="p-2 bg-[#00B894]/10 rounded-xl">
+            <BarChart3 size={24} className="text-[#00B894]" />
+          </div>
+          <div>
+            <h2 className="text-xl font-bold text-[#2D3436]">Análisis Comparativo</h2>
+            <p className="text-sm text-[#636E72]">Tendencias y patrones históricos</p>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          {/* Left Column - Year comparison and Weekly pattern */}
+          <div className="space-y-6">
+            <YearComparisonChart
+              data={comparativeData.yearComparison.data}
+              total2024={comparativeData.yearComparison.total2024}
+              total2025={comparativeData.yearComparison.total2025}
+              growthPercent={comparativeData.yearComparison.growthPercent}
+            />
+            <WeeklyPatternChart
+              data={comparativeData.weeklyPattern.data}
+              bestDay={comparativeData.weeklyPattern.bestDay}
+              worstDay={comparativeData.weeklyPattern.worstDay}
+            />
+          </div>
+
+          {/* Right Column - Month comparison */}
+          <div>
+            <MonthComparisonChart
+              currentData={comparativeData.monthComparison.currentData}
+              previousData={comparativeData.monthComparison.previousData}
+              currentTotal={comparativeData.monthComparison.currentTotal}
+              previousTotal={comparativeData.monthComparison.previousTotal}
+              diffAmount={comparativeData.monthComparison.diffAmount}
+              diffPercent={comparativeData.monthComparison.diffPercent}
+              currentLabel={comparativeData.monthComparison.currentLabel}
+              previousLabel={comparativeData.monthComparison.previousLabel}
+              onComparisonTypeChange={setMonthComparisonType}
+              comparisonType={monthComparisonType}
+            />
+          </div>
+        </div>
+      </motion.div>
     </div>
   );
 }

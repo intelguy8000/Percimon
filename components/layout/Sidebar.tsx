@@ -136,10 +136,15 @@ function SidebarContent({
 
       {/* Footer */}
       <div className="p-4 border-t border-gray-50">
-        <div className="bg-[#F8FFFE] rounded-xl p-4">
+        <a
+          href="https://www.loopera.co/"
+          target="_blank"
+          rel="noopener noreferrer"
+          className="block bg-[#F8FFFE] rounded-xl p-4 hover:bg-[#00B894]/5 transition-colors"
+        >
           <p className="text-xs text-[#636E72] mb-1">Powered by</p>
-          <p className="text-sm font-semibold text-[#2D3436]">Alma Analytics</p>
-        </div>
+          <p className="text-sm font-semibold text-[#00B894]">Loopera</p>
+        </a>
       </div>
     </>
   );

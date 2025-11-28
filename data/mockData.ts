@@ -390,3 +390,221 @@ export function getPYGData(storeId: string, startDate: Date, endDate: Date): PYG
     { label: 'Utilidad Neta', amount: netProfit, percentage: (netProfit / totalSales) * 100, isTotal: true },
   ];
 }
+
+// ============================================
+// COMPARATIVE DATA FUNCTIONS
+// ============================================
+
+// Generate 2024 sales (15-20% less than 2025 equivalent)
+function get2024MonthlySales(storeId: string, month: number): number {
+  // Use a seeded approach for consistent 2024 data
+  const baseMonthlySales = 75000000; // $75M per store per month
+  const storeCount = storeId === 'all' ? stores.length : 1;
+  const storeMultiplier = storeId === 'all' ? 1 : (storeMultipliers[storeId] || 1);
+
+  // Seasonality for 2024
+  const seasonalMultiplier =
+    month === 11 ? 1.35 : // December
+    month === 0 ? 0.72 : // January
+    month === 1 ? 0.78 : // February
+    month === 5 || month === 6 ? 1.12 : // June-July
+    1.0;
+
+  // 2024 was 15-20% lower
+  const yearMultiplier = 0.82 + (month * 0.005); // Slight variation by month
+
+  // Add some randomness but keep it consistent
+  const seed = month * 1000 + (storeId === 'all' ? 999 : storeId.charCodeAt(0));
+  const pseudoRandom = Math.sin(seed) * 0.5 + 0.5;
+  const variation = 0.95 + pseudoRandom * 0.1;
+
+  return Math.round(
+    baseMonthlySales *
+    storeCount *
+    storeMultiplier *
+    seasonalMultiplier *
+    yearMultiplier *
+    variation
+  );
+}
+
+// Get Year vs Year comparison data
+export function getYearComparison(storeId: string): {
+  data: { month: string; year2024: number; year2025: number }[];
+  total2024: number;
+  total2025: number;
+  growthPercent: number;
+} {
+  const monthNames = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic'];
+  const currentMonth = new Date().getMonth(); // 0-11 (Nov = 10)
+
+  const data: { month: string; year2024: number; year2025: number }[] = [];
+  let total2024 = 0;
+  let total2025 = 0;
+
+  for (let month = 0; month <= currentMonth; month++) {
+    // Get 2024 data
+    const sales2024 = get2024MonthlySales(storeId, month);
+
+    // Get 2025 data from actual dailySales
+    const monthStart = new Date(2025, month, 1);
+    const monthEnd = new Date(2025, month + 1, 0);
+    const sales2025Data = getFilteredSales(storeId, monthStart, monthEnd);
+    const sales2025 = sales2025Data.reduce((sum, s) => sum + s.totalSales, 0);
+
+    data.push({
+      month: monthNames[month],
+      year2024: sales2024,
+      year2025: sales2025,
+    });
+
+    total2024 += sales2024;
+    total2025 += sales2025;
+  }
+
+  const growthPercent = total2024 > 0 ? ((total2025 - total2024) / total2024) * 100 : 0;
+
+  return { data, total2024, total2025, growthPercent };
+}
+
+// Get Month vs Month comparison data
+export function getMonthComparison(
+  storeId: string,
+  comparisonType: 'previous' | 'lastYear'
+): {
+  currentData: { day: number; sales: number }[];
+  previousData: { day: number; sales: number }[];
+  currentTotal: number;
+  previousTotal: number;
+  diffAmount: number;
+  diffPercent: number;
+  currentLabel: string;
+  previousLabel: string;
+} {
+  const today = new Date();
+  const currentMonth = today.getMonth();
+  const currentYear = today.getFullYear();
+  const currentDay = today.getDate();
+
+  let previousMonth: number;
+  let previousYear: number;
+  let currentLabel: string;
+  let previousLabel: string;
+
+  const monthNames = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio',
+                      'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'];
+
+  if (comparisonType === 'previous') {
+    previousMonth = currentMonth === 0 ? 11 : currentMonth - 1;
+    previousYear = currentMonth === 0 ? currentYear - 1 : currentYear;
+    currentLabel = monthNames[currentMonth];
+    previousLabel = monthNames[previousMonth];
+  } else {
+    previousMonth = currentMonth;
+    previousYear = currentYear - 1;
+    currentLabel = `${monthNames[currentMonth]} ${currentYear}`;
+    previousLabel = `${monthNames[currentMonth]} ${previousYear}`;
+  }
+
+  // Get current month data (day by day)
+  const currentData: { day: number; sales: number }[] = [];
+  const daysInCurrentMonth = new Date(currentYear, currentMonth + 1, 0).getDate();
+
+  for (let day = 1; day <= Math.min(currentDay, daysInCurrentMonth); day++) {
+    const dateStr = `${currentYear}-${String(currentMonth + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+    const daySales = dailySales
+      .filter((s) => s.date === dateStr && (storeId === 'all' || s.storeId === storeId))
+      .reduce((sum, s) => sum + s.totalSales, 0);
+    currentData.push({ day, sales: daySales });
+  }
+
+  // Get previous period data
+  const previousData: { day: number; sales: number }[] = [];
+  const daysInPreviousMonth = new Date(previousYear, previousMonth + 1, 0).getDate();
+
+  for (let day = 1; day <= daysInPreviousMonth; day++) {
+    let daySales: number;
+
+    if (previousYear === 2024) {
+      // Generate 2024 data
+      const monthTotal = get2024MonthlySales(storeId, previousMonth);
+      // Distribute across days with weekend variation
+      const date = new Date(previousYear, previousMonth, day);
+      const dayOfWeek = date.getDay();
+      const weekendBoost = (dayOfWeek === 0 || dayOfWeek === 6) ? 1.3 : 1.0;
+      const baseDailySales = monthTotal / daysInPreviousMonth;
+      daySales = Math.round(baseDailySales * weekendBoost * (0.9 + Math.sin(day) * 0.1 + 0.1));
+    } else {
+      // Get from actual data
+      const dateStr = `${previousYear}-${String(previousMonth + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+      daySales = dailySales
+        .filter((s) => s.date === dateStr && (storeId === 'all' || s.storeId === storeId))
+        .reduce((sum, s) => sum + s.totalSales, 0);
+    }
+    previousData.push({ day, sales: daySales });
+  }
+
+  const currentTotal = currentData.reduce((sum, d) => sum + d.sales, 0);
+  // For fair comparison, only count same number of days
+  const comparableDays = Math.min(currentData.length, previousData.length);
+  const previousTotal = previousData.slice(0, comparableDays).reduce((sum, d) => sum + d.sales, 0);
+
+  const diffAmount = currentTotal - previousTotal;
+  const diffPercent = previousTotal > 0 ? (diffAmount / previousTotal) * 100 : 0;
+
+  return {
+    currentData,
+    previousData,
+    currentTotal,
+    previousTotal,
+    diffAmount,
+    diffPercent,
+    currentLabel,
+    previousLabel,
+  };
+}
+
+// Get weekly pattern (accumulated by day of week)
+export function getWeeklyPattern(storeId: string): {
+  data: { day: string; sales: number; isHighest: boolean }[];
+  bestDay: string;
+  worstDay: string;
+} {
+  const dayNames = ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'];
+  const dayTotals: number[] = [0, 0, 0, 0, 0, 0, 0];
+  const dayCounts: number[] = [0, 0, 0, 0, 0, 0, 0];
+
+  // Accumulate from all 2025 data
+  dailySales.forEach((sale) => {
+    if (storeId === 'all' || sale.storeId === storeId) {
+      const date = new Date(sale.date);
+      const dayOfWeek = date.getDay();
+      dayTotals[dayOfWeek] += sale.totalSales;
+      dayCounts[dayOfWeek]++;
+    }
+  });
+
+  // Calculate averages and find highest/lowest
+  const averages = dayTotals.map((total, i) =>
+    dayCounts[i] > 0 ? Math.round(total / dayCounts[i]) : 0
+  );
+
+  const maxSales = Math.max(...averages);
+  const minSales = Math.min(...averages.filter(a => a > 0));
+
+  const highestIndex = averages.indexOf(maxSales);
+  const lowestIndex = averages.indexOf(minSales);
+
+  // Reorder to start from Monday (index 1)
+  const data = [1, 2, 3, 4, 5, 6, 0].map((dayIndex) => ({
+    day: dayNames[dayIndex],
+    sales: averages[dayIndex],
+    isHighest: dayIndex === highestIndex,
+  }));
+
+  return {
+    data,
+    bestDay: dayNames[highestIndex],
+    worstDay: dayNames[lowestIndex],
+  };
+}
