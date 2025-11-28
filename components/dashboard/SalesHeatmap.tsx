@@ -93,11 +93,11 @@ export default function SalesHeatmap({ data, maxValue, minValue }: SalesHeatmapP
                       initial={{ opacity: 0, scale: 0.8 }}
                       animate={{ opacity: 1, scale: 1 }}
                       transition={{ delay: (dayIdx * 12 + hourIdx) * 0.01 }}
-                      className="flex-1 aspect-square rounded-md cursor-pointer transition-transform hover:scale-110 hover:z-10 relative"
+                      className="flex-1 rounded-md cursor-pointer transition-transform hover:scale-110 hover:z-10 relative"
                       style={{
                         backgroundColor: getColorIntensity(cell.value, minValue, maxValue),
                         minWidth: '32px',
-                        minHeight: '32px',
+                        height: '36px',
                       }}
                       onMouseEnter={(e) => handleMouseEnter(cell, e)}
                       onMouseLeave={() => setHoveredCell(null)}
