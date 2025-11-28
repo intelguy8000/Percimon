@@ -21,7 +21,7 @@ const menuItems = [
   { href: '/predicciones', label: 'Predicciones', icon: TrendingUp },
   { href: '/pyg', label: 'P&G', icon: DollarSign },
   { href: '/configuracion', label: 'Configuración', icon: Settings },
-  { href: '/implementacion', label: 'Implementación', icon: Rocket, badge: 'Propuesta' },
+  { href: '/implementacion', label: 'Implementación', icon: Rocket },
 ];
 
 export default function Sidebar() {
@@ -98,7 +98,6 @@ function SidebarContent({
           {menuItems.map((item) => {
             const isActive = pathname === item.href;
             const Icon = item.icon;
-            const badge = 'badge' in item ? item.badge : null;
 
             return (
               <li key={item.href}>
@@ -124,12 +123,7 @@ function SidebarContent({
                     />
                   </motion.div>
                   <span className="font-medium">{item.label}</span>
-                  {badge && (
-                    <span className="ml-auto text-[10px] px-2 py-0.5 rounded-full bg-[#00B894]/10 text-[#00B894] font-medium">
-                      {badge}
-                    </span>
-                  )}
-                  {isActive && !badge && (
+                  {isActive && (
                     <motion.div
                       layoutId="activeIndicator"
                       className="ml-auto w-1.5 h-1.5 rounded-full bg-[#00B894]"
