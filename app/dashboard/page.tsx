@@ -11,6 +11,7 @@ import {
   Users,
   Maximize2,
   BarChart3,
+  Sparkles,
 } from 'lucide-react';
 import { useFilters } from '@/contexts/FilterContext';
 import {
@@ -22,6 +23,8 @@ import {
   YearComparisonChart,
   MonthComparisonChart,
   WeeklyPatternChart,
+  SalesHeatmap,
+  TemperatureChart,
 } from '@/components/dashboard';
 import {
   getTodaySales,
@@ -40,6 +43,8 @@ import {
   getYearComparison,
   getMonthComparison,
   getWeeklyPattern,
+  getHeatmapData,
+  getTemperatureCorrelation,
 } from '@/data/mockData';
 import { motion } from 'framer-motion';
 
@@ -89,6 +94,13 @@ export default function DashboardPage() {
       weeklyPattern: getWeeklyPattern(selectedStore),
     };
   }, [selectedStore, monthComparisonType]);
+
+  const advancedData = useMemo(() => {
+    return {
+      heatmap: getHeatmapData(selectedStore),
+      temperature: getTemperatureCorrelation(selectedStore),
+    };
+  }, [selectedStore]);
 
   return (
     <div className="space-y-6">
@@ -228,6 +240,43 @@ export default function DashboardPage() {
               previousLabel={comparativeData.monthComparison.previousLabel}
               onComparisonTypeChange={setMonthComparisonType}
               comparisonType={monthComparisonType}
+            />
+          </div>
+        </div>
+      </motion.div>
+
+      {/* Advanced Analysis Section */}
+      <motion.div
+        initial={{ opacity: 0 }}
+        animate={{ opacity: 1 }}
+        transition={{ delay: 0.4 }}
+      >
+        <div className="flex items-center gap-3 mb-6 mt-8">
+          <div className="p-2 bg-[#A29BFE]/10 rounded-xl">
+            <Sparkles size={24} className="text-[#A29BFE]" />
+          </div>
+          <div>
+            <h2 className="text-xl font-bold text-[#2D3436]">Análisis Avanzado</h2>
+            <p className="text-sm text-[#636E72]">Patrones de comportamiento y correlaciones</p>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 lg:grid-cols-5 gap-6">
+          {/* Left Column - Heatmap (60%) */}
+          <div className="lg:col-span-3">
+            <SalesHeatmap
+              data={advancedData.heatmap.data}
+              maxValue={advancedData.heatmap.maxValue}
+              minValue={advancedData.heatmap.minValue}
+            />
+          </div>
+
+          {/* Right Column - Temperature (40%) */}
+          <div className="lg:col-span-2">
+            <TemperatureChart
+              data={advancedData.temperature.data}
+              correlation={advancedData.temperature.correlation}
+              insight={advancedData.temperature.insight}
             />
           </div>
         </div>

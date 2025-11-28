@@ -608,3 +608,165 @@ export function getWeeklyPattern(storeId: string): {
     worstDay: dayNames[lowestIndex],
   };
 }
+
+// ============================================
+// HEATMAP DAY/HOUR DATA
+// ============================================
+
+// Day/Hour intensity multipliers for realistic patterns
+const dayHourMultipliers: Record<number, Record<number, number>> = {
+  // Sunday (0)
+  0: { 10: 0.6, 11: 0.8, 12: 1.1, 13: 1.3, 14: 1.4, 15: 1.5, 16: 1.4, 17: 1.3, 18: 1.1, 19: 0.9, 20: 0.6, 21: 0.3 },
+  // Monday (1)
+  1: { 10: 0.4, 11: 0.5, 12: 0.9, 13: 1.0, 14: 0.8, 15: 0.7, 16: 0.8, 17: 0.9, 18: 1.0, 19: 0.8, 20: 0.5, 21: 0.2 },
+  // Tuesday (2)
+  2: { 10: 0.3, 11: 0.5, 12: 0.8, 13: 0.9, 14: 0.7, 15: 0.6, 16: 0.7, 17: 0.8, 18: 0.9, 19: 0.7, 20: 0.4, 21: 0.2 },
+  // Wednesday (3)
+  3: { 10: 0.4, 11: 0.5, 12: 0.9, 13: 1.0, 14: 0.8, 15: 0.7, 16: 0.8, 17: 0.9, 18: 1.0, 19: 0.8, 20: 0.5, 21: 0.2 },
+  // Thursday (4)
+  4: { 10: 0.5, 11: 0.6, 12: 1.0, 13: 1.1, 14: 0.9, 15: 0.8, 16: 0.9, 17: 1.0, 18: 1.1, 19: 0.9, 20: 0.6, 21: 0.3 },
+  // Friday (5)
+  5: { 10: 0.5, 11: 0.7, 12: 1.0, 13: 1.1, 14: 1.0, 15: 1.0, 16: 1.2, 17: 1.4, 18: 1.5, 19: 1.3, 20: 0.9, 21: 0.4 },
+  // Saturday (6)
+  6: { 10: 0.7, 11: 0.9, 12: 1.2, 13: 1.3, 14: 1.4, 15: 1.6, 16: 1.7, 17: 1.6, 18: 1.4, 19: 1.1, 20: 0.7, 21: 0.3 },
+};
+
+export function getHeatmapData(storeId: string): {
+  data: { day: string; hour: number; value: number; dayIndex: number }[];
+  maxValue: number;
+  minValue: number;
+} {
+  const dayNames = ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'];
+  const hours = [10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21];
+
+  // Base hourly sales (average)
+  const baseHourlySales = storeId === 'all' ? 1200000 : 250000; // Higher for all stores
+
+  const data: { day: string; hour: number; value: number; dayIndex: number }[] = [];
+  let maxValue = 0;
+  let minValue = Infinity;
+
+  // Reorder days to start from Monday
+  const dayOrder = [1, 2, 3, 4, 5, 6, 0]; // Mon, Tue, Wed, Thu, Fri, Sat, Sun
+
+  dayOrder.forEach((dayIndex, rowIndex) => {
+    hours.forEach((hour) => {
+      const multiplier = dayHourMultipliers[dayIndex][hour] || 1;
+      // Add some randomness for realism
+      const variation = 0.9 + Math.sin(dayIndex * 7 + hour) * 0.1 + 0.1;
+      const value = Math.round(baseHourlySales * multiplier * variation);
+
+      data.push({
+        day: dayNames[dayIndex],
+        hour,
+        value,
+        dayIndex: rowIndex,
+      });
+
+      if (value > maxValue) maxValue = value;
+      if (value < minValue) minValue = value;
+    });
+  });
+
+  return { data, maxValue, minValue };
+}
+
+// ============================================
+// TEMPERATURE CORRELATION DATA
+// ============================================
+
+// Medellín temperature patterns (22-28°C range)
+function getWeeklyTemperature(weekNumber: number): number {
+  // Warmer in Dec-Feb (weeks 48-52, 1-8), cooler in Jun-Aug (weeks 22-35)
+  const baseTemp = 24;
+  // Seasonal variation
+  const seasonalOffset = Math.sin((weekNumber - 10) * (Math.PI / 26)) * 2.5;
+  // Random daily variation
+  const randomVariation = (Math.sin(weekNumber * 3.7) * 0.5 + 0.5) * 1.5 - 0.75;
+
+  return Math.round((baseTemp + seasonalOffset + randomVariation) * 10) / 10;
+}
+
+export function getTemperatureCorrelation(storeId: string): {
+  data: { week: number; weekLabel: string; sales: number; temperature: number }[];
+  correlation: number;
+  insight: string;
+} {
+  const data: { week: number; weekLabel: string; sales: number; temperature: number }[] = [];
+
+  // Get last 52 weeks of data
+  const today = new Date();
+  const currentWeek = Math.ceil((today.getTime() - new Date(today.getFullYear(), 0, 1).getTime()) / (7 * 24 * 60 * 60 * 1000));
+
+  for (let i = 51; i >= 0; i--) {
+    const weekNum = currentWeek - i;
+    const adjustedWeek = weekNum <= 0 ? weekNum + 52 : weekNum;
+
+    // Get temperature for this week
+    const temperature = getWeeklyTemperature(adjustedWeek);
+
+    // Calculate week date range for label
+    const weekStart = new Date(today);
+    weekStart.setDate(weekStart.getDate() - (i * 7) - weekStart.getDay());
+    const monthNames = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic'];
+    const weekLabel = `${weekStart.getDate()} ${monthNames[weekStart.getMonth()]}`;
+
+    // Calculate sales for this week
+    const weekEndDate = new Date(weekStart);
+    weekEndDate.setDate(weekEndDate.getDate() + 6);
+
+    let weeklySales = 0;
+    const weekStartStr = weekStart.toISOString().split('T')[0];
+    const weekEndStr = weekEndDate.toISOString().split('T')[0];
+
+    // Get actual sales data if available, otherwise generate based on temperature
+    const salesData = dailySales.filter((s) => {
+      if (storeId !== 'all' && s.storeId !== storeId) return false;
+      return s.date >= weekStartStr && s.date <= weekEndStr;
+    });
+
+    if (salesData.length > 0) {
+      weeklySales = salesData.reduce((sum, s) => sum + s.totalSales, 0);
+    } else {
+      // Generate estimated sales based on temperature correlation
+      const baseSales = storeId === 'all' ? 85000000 : 17000000; // Weekly base
+      // Temperature effect: +8% per degree above 24°C
+      const tempEffect = 1 + ((temperature - 24) * 0.032);
+      // Seasonal effect
+      const seasonalEffect = 1 + Math.sin((adjustedWeek - 10) * (Math.PI / 26)) * 0.15;
+      weeklySales = Math.round(baseSales * tempEffect * seasonalEffect * (0.95 + Math.sin(adjustedWeek * 2.3) * 0.05 + 0.05));
+    }
+
+    data.push({
+      week: 52 - i,
+      weekLabel,
+      sales: weeklySales,
+      temperature,
+    });
+  }
+
+  // Calculate correlation coefficient
+  const n = data.length;
+  const sumX = data.reduce((sum, d) => sum + d.temperature, 0);
+  const sumY = data.reduce((sum, d) => sum + d.sales, 0);
+  const sumXY = data.reduce((sum, d) => sum + d.temperature * d.sales, 0);
+  const sumX2 = data.reduce((sum, d) => sum + d.temperature * d.temperature, 0);
+  const sumY2 = data.reduce((sum, d) => sum + d.sales * d.sales, 0);
+
+  const correlation = (n * sumXY - sumX * sumY) /
+    Math.sqrt((n * sumX2 - sumX * sumX) * (n * sumY2 - sumY * sumY));
+
+  const roundedCorrelation = Math.round(correlation * 100) / 100;
+
+  // Generate insight based on correlation
+  let insight: string;
+  if (roundedCorrelation > 0.6) {
+    insight = `Correlación: +${roundedCorrelation.toFixed(2)} - Las ventas aumentan ~8% por cada 5°C`;
+  } else if (roundedCorrelation > 0.3) {
+    insight = `Correlación moderada: +${roundedCorrelation.toFixed(2)} - El clima tiene impacto en ventas`;
+  } else {
+    insight = `Correlación baja: ${roundedCorrelation.toFixed(2)} - Otros factores son más relevantes`;
+  }
+
+  return { data, correlation: roundedCorrelation, insight };
+}

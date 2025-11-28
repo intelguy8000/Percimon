@@ -6,3 +6,5 @@ export { default as EmployeeRanking } from './EmployeeRanking';
 export { default as YearComparisonChart } from './YearComparisonChart';
 export { default as MonthComparisonChart } from './MonthComparisonChart';
 export { default as WeeklyPatternChart } from './WeeklyPatternChart';
+export { default as SalesHeatmap } from './SalesHeatmap';
+export { default as TemperatureChart } from './TemperatureChart';
