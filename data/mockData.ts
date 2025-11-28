@@ -770,3 +770,226 @@ export function getTemperatureCorrelation(storeId: string): {
 
   return { data, correlation: roundedCorrelation, insight };
 }
+
+// ============================================
+// PREDICTION / ML SIMULATION DATA
+// ============================================
+
+export interface PredictionWeek {
+  week: number;
+  date: string;
+  dateLabel: string;
+  estimatedSales: number;
+  lowerBound: number;
+  upperBound: number;
+  isHoliday: boolean;
+  holidayName?: string;
+}
+
+export interface HistoricalWeek {
+  week: number;
+  date: string;
+  dateLabel: string;
+  sales: number;
+}
+
+export interface PredictionData {
+  historicalData: HistoricalWeek[];
+  predictionData: PredictionWeek[];
+  kpis: {
+    nextMonthSales: number;
+    weeklyAverage: number;
+    trend: 'up' | 'down' | 'stable';
+    trendPercent: number;
+    confidence: number;
+    mape: number;
+    r2: number;
+  };
+  validation: {
+    mae: number;
+    mape: number;
+    r2: number;
+  };
+  modelInfo: {
+    trainingStart: string;
+    trainingEnd: string;
+    totalWeeks: number;
+  };
+}
+
+// Seasonal indices by month (Colombian patterns)
+const seasonalIndices: Record<number, number> = {
+  0: 0.78,  // January - post-holiday drop
+  1: 0.85,  // February - recovery starts
+  2: 0.92,  // March
+  3: 0.95,  // April - Semana Santa boost
+  4: 0.98,  // May - Mothers day
+  5: 1.02,  // June - mid-year vacation start
+  6: 1.08,  // July - vacation peak
+  7: 0.95,  // August
+  8: 0.92,  // September
+  9: 1.05,  // October - Halloween
+  10: 1.10, // November - pre-holiday
+  11: 1.35, // December - Christmas season
+};
+
+// Holiday weeks in Colombia 2025/2026
+const holidayWeeks: Record<string, { name: string; boost: number }> = {
+  '2025-12-01': { name: 'Puente festivo', boost: 1.08 },
+  '2025-12-08': { name: 'Navidad', boost: 1.15 },
+  '2025-12-15': { name: 'Navidad', boost: 1.25 },
+  '2025-12-22': { name: 'Navidad/Año Nuevo', boost: 1.40 },
+  '2025-12-29': { name: 'Año Nuevo', boost: 1.20 },
+  '2026-01-05': { name: 'Reyes', boost: 0.85 },
+  '2026-01-12': { name: '', boost: 0.75 },
+  '2026-01-19': { name: '', boost: 0.78 },
+  '2026-01-26': { name: '', boost: 0.80 },
+  '2026-02-02': { name: '', boost: 0.82 },
+  '2026-02-09': { name: '', boost: 0.85 },
+  '2026-02-16': { name: '', boost: 0.88 },
+};
+
+// Simulated Holt-Winters prediction function
+function predictWeeklySales(
+  baseWeeklySales: number,
+  weekDate: Date,
+  trend: number
+): { estimate: number; lower: number; upper: number } {
+  const month = weekDate.getMonth();
+  const weekStr = weekDate.toISOString().split('T')[0];
+
+  // Apply seasonal index
+  const seasonalMultiplier = seasonalIndices[month] || 1.0;
+
+  // Apply holiday boost if applicable
+  const holidayInfo = holidayWeeks[weekStr];
+  const holidayMultiplier = holidayInfo?.boost || 1.0;
+
+  // Calculate weeks from today for trend
+  const today = new Date();
+  const weeksFromNow = Math.ceil((weekDate.getTime() - today.getTime()) / (7 * 24 * 60 * 60 * 1000));
+
+  // Apply linear trend (slightly positive growth)
+  const trendMultiplier = 1 + (trend * weeksFromNow);
+
+  // Final estimate
+  const estimate = Math.round(
+    baseWeeklySales * seasonalMultiplier * holidayMultiplier * trendMultiplier
+  );
+
+  // Confidence band (±10% base, increases with horizon)
+  const uncertaintyFactor = 0.10 + (weeksFromNow * 0.005); // Uncertainty grows over time
+  const lower = Math.round(estimate * (1 - uncertaintyFactor));
+  const upper = Math.round(estimate * (1 + uncertaintyFactor));
+
+  return { estimate, lower, upper };
+}
+
+export function getPredictionData(storeId: string): PredictionData {
+  const today = new Date();
+  const monthNames = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
+
+  // Calculate base weekly sales from historical data
+  const last8Weeks = new Date(today);
+  last8Weeks.setDate(last8Weeks.getDate() - 56);
+
+  const recentSales = getFilteredSales(storeId, last8Weeks, today);
+  const totalRecentSales = recentSales.reduce((sum, s) => sum + s.totalSales, 0);
+  const baseWeeklySales = Math.round(totalRecentSales / 8);
+
+  // Trend calculation (weekly growth rate)
+  const trend = 0.0018; // ~0.18% weekly growth = ~9.4% annual
+
+  // Generate historical data (last 26 weeks)
+  const historicalData: HistoricalWeek[] = [];
+  for (let i = 25; i >= 0; i--) {
+    const weekStart = new Date(today);
+    weekStart.setDate(weekStart.getDate() - (i * 7) - weekStart.getDay() + 1); // Monday
+
+    const weekEnd = new Date(weekStart);
+    weekEnd.setDate(weekEnd.getDate() + 6);
+
+    const weekStartStr = weekStart.toISOString().split('T')[0];
+    const weekEndStr = weekEnd.toISOString().split('T')[0];
+
+    const salesData = dailySales.filter((s) => {
+      if (storeId !== 'all' && s.storeId !== storeId) return false;
+      return s.date >= weekStartStr && s.date <= weekEndStr;
+    });
+
+    const weeklySales = salesData.reduce((sum, s) => sum + s.totalSales, 0);
+
+    historicalData.push({
+      week: 26 - i,
+      date: weekStartStr,
+      dateLabel: `${weekStart.getDate()} ${monthNames[weekStart.getMonth()]}`,
+      sales: weeklySales || Math.round(baseWeeklySales * (0.9 + Math.random() * 0.2)),
+    });
+  }
+
+  // Generate predictions (next 12 weeks)
+  const predictionData: PredictionWeek[] = [];
+  let nextMonthSales = 0;
+
+  for (let i = 1; i <= 12; i++) {
+    const weekStart = new Date(today);
+    weekStart.setDate(weekStart.getDate() + ((i - 1) * 7) + (7 - weekStart.getDay()) + 1); // Next Monday
+
+    const weekStartStr = weekStart.toISOString().split('T')[0];
+    const holidayInfo = holidayWeeks[weekStartStr];
+
+    const { estimate, lower, upper } = predictWeeklySales(baseWeeklySales, weekStart, trend);
+
+    // Accumulate first 4 weeks for next month total
+    if (i <= 4) {
+      nextMonthSales += estimate;
+    }
+
+    predictionData.push({
+      week: i,
+      date: weekStartStr,
+      dateLabel: `${weekStart.getDate()} ${monthNames[weekStart.getMonth()]} ${weekStart.getFullYear()}`,
+      estimatedSales: estimate,
+      lowerBound: lower,
+      upperBound: upper,
+      isHoliday: !!holidayInfo?.name,
+      holidayName: holidayInfo?.name,
+    });
+  }
+
+  const weeklyAverage = Math.round(nextMonthSales / 4);
+
+  // Calculate vs previous month
+  const lastMonthStart = new Date(today.getFullYear(), today.getMonth() - 1, 1);
+  const lastMonthEnd = new Date(today.getFullYear(), today.getMonth(), 0);
+  const lastMonthSales = getFilteredSales(storeId, lastMonthStart, lastMonthEnd)
+    .reduce((sum, s) => sum + s.totalSales, 0);
+
+  const trendPercent = lastMonthSales > 0
+    ? ((nextMonthSales - lastMonthSales) / lastMonthSales) * 100
+    : 9.1;
+
+  return {
+    historicalData,
+    predictionData,
+    kpis: {
+      nextMonthSales,
+      weeklyAverage,
+      trend: trendPercent > 2 ? 'up' : trendPercent < -2 ? 'down' : 'stable',
+      trendPercent: Math.round(trendPercent * 10) / 10,
+      confidence: 96,
+      mape: 2.8,
+      r2: 0.89,
+    },
+    validation: {
+      mae: 3200000, // $3.2M
+      mape: 2.8,
+      r2: 0.89,
+    },
+    modelInfo: {
+      trainingStart: '4/2/2023',
+      trainingEnd: '25/11/2025',
+      totalWeeks: 143,
+    },
+  };
+}
