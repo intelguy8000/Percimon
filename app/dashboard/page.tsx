@@ -11,10 +11,13 @@ import {
   Users,
   Maximize2,
   BarChart3,
-  Sparkles,
   ChevronDown,
   DollarSign,
   Flame,
+  Rocket,
+  ArrowRight,
+  CheckCircle2,
+  Calendar,
 } from 'lucide-react';
 import { useFilters } from '@/contexts/FilterContext';
 import {
@@ -51,7 +54,7 @@ import {
 } from '@/data/mockData';
 import { motion, AnimatePresence } from 'framer-motion';
 
-type TabId = 'resumen' | 'ventas' | 'comparativo' | 'analisis' | 'equipo';
+type TabId = 'resumen' | 'ventas' | 'comparativo' | 'analisis' | 'equipo' | 'implementacion';
 
 interface Tab {
   id: TabId;
@@ -65,6 +68,85 @@ const tabs: Tab[] = [
   { id: 'comparativo', label: 'Comparativo', icon: <TrendingUp size={16} /> },
   { id: 'analisis', label: 'Análisis', icon: <Flame size={16} /> },
   { id: 'equipo', label: 'Equipo', icon: <Users size={16} /> },
+  { id: 'implementacion', label: 'Implementación', icon: <Rocket size={16} /> },
+];
+
+// Implementation phases data
+const implementationPhases = [
+  {
+    id: 'piloto',
+    icon: '📋',
+    title: 'PILOTO',
+    weeks: 'Sem 1-4',
+    color: '#74B9FF',
+    items: [
+      'Integración con sistema POS actual',
+      'Dashboard MVP con KPIs principales',
+      'Implementación en 1-2 tiendas piloto (El Tesoro + Laureles)',
+      'Validación y ajuste de datos',
+    ],
+    objective: 'Validar extracción de datos y métricas base',
+  },
+  {
+    id: 'experimentacion',
+    icon: '🧪',
+    title: 'EXPERIMENTACIÓN',
+    weeks: 'Sem 5-8',
+    color: '#A29BFE',
+    items: [
+      'Entrenamiento de modelo predictivo con datos reales',
+      'Limón básico con preguntas frecuentes',
+      'Integración P&G con contabilidad',
+      'Conexión API clima para correlaciones',
+    ],
+    objective: 'Probar funcionalidades avanzadas',
+  },
+  {
+    id: 'refinamiento',
+    icon: '🔧',
+    title: 'REFINAMIENTO',
+    weeks: 'Sem 9-12',
+    color: '#FDCB6E',
+    items: [
+      'Activación de sub-agentes especializados (🍊🍇🍓🥝)',
+      'Versión móvil responsive',
+      'Sistema de alertas automáticas',
+      'Capacitación al equipo directivo',
+    ],
+    objective: 'Optimizar basado en feedback real',
+  },
+  {
+    id: 'produccion',
+    icon: '🎯',
+    title: 'PRODUCCIÓN',
+    weeks: 'Sem 13-16',
+    color: '#00B894',
+    items: [
+      'Rollout a las 5 tiendas del piloto',
+      'Reportes automáticos semanales',
+      'KPIs personalizados por rol',
+      'Go-live y soporte continuo',
+    ],
+    objective: 'Sistema 100% operativo',
+  },
+];
+
+const whyThisApproach = [
+  {
+    icon: '🎯',
+    title: 'Empezamos pequeño',
+    description: 'Piloto con 1-2 tiendas para validar antes de escalar',
+  },
+  {
+    icon: '📊',
+    title: 'Medimos todo',
+    description: 'Cada fase tiene métricas claras de éxito',
+  },
+  {
+    icon: '🔄',
+    title: 'Iteramos rápido',
+    description: 'Ajustamos basado en feedback real del equipo',
+  },
 ];
 
 export default function DashboardPage() {
@@ -341,6 +423,162 @@ export default function DashboardPage() {
               data={chartData.employees}
               showStore={selectedStore === 'all'}
             />
+          </motion.div>
+        );
+
+      case 'implementacion':
+        return (
+          <motion.div
+            key="implementacion"
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -10 }}
+            className="space-y-8"
+          >
+            {/* Header */}
+            <div className="bg-gradient-to-r from-[#00B894] to-[#00CEC9] rounded-2xl p-6 text-white">
+              <div className="flex items-center gap-3 mb-2">
+                <Rocket size={28} />
+                <h2 className="text-2xl font-bold">Modelo de Implementación</h2>
+              </div>
+              <p className="text-white/90">
+                Plan propuesto para llevar Percimon Analytics a producción
+              </p>
+            </div>
+
+            {/* Timeline Visual */}
+            <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-6">
+              <div className="flex flex-col md:flex-row items-center justify-between gap-4 md:gap-2">
+                {implementationPhases.map((phase, index) => (
+                  <div key={phase.id} className="flex items-center">
+                    <motion.div
+                      initial={{ opacity: 0, scale: 0.8 }}
+                      animate={{ opacity: 1, scale: 1 }}
+                      transition={{ delay: index * 0.1 }}
+                      className="flex flex-col items-center"
+                    >
+                      <div
+                        className="w-16 h-16 rounded-2xl flex items-center justify-center text-3xl mb-2"
+                        style={{ backgroundColor: `${phase.color}20` }}
+                      >
+                        {phase.icon}
+                      </div>
+                      <p className="text-sm font-bold text-[#2D3436]">{phase.title}</p>
+                      <p className="text-xs text-[#636E72]">{phase.weeks}</p>
+                    </motion.div>
+                    {index < implementationPhases.length - 1 && (
+                      <ArrowRight size={24} className="text-gray-300 mx-4 hidden md:block" />
+                    )}
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            {/* Phase Cards */}
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              {implementationPhases.map((phase, index) => (
+                <motion.div
+                  key={phase.id}
+                  initial={{ opacity: 0, y: 20 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ delay: 0.2 + index * 0.1 }}
+                  className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden"
+                >
+                  <div
+                    className="px-6 py-4 flex items-center gap-3"
+                    style={{ backgroundColor: `${phase.color}15` }}
+                  >
+                    <span className="text-2xl">{phase.icon}</span>
+                    <div>
+                      <h3 className="font-bold text-[#2D3436]">{phase.title}</h3>
+                      <p className="text-xs text-[#636E72]">{phase.weeks}</p>
+                    </div>
+                  </div>
+                  <div className="p-6">
+                    <ul className="space-y-3 mb-4">
+                      {phase.items.map((item, i) => (
+                        <li key={i} className="flex items-start gap-2">
+                          <CheckCircle2
+                            size={16}
+                            className="mt-0.5 flex-shrink-0"
+                            style={{ color: phase.color }}
+                          />
+                          <span className="text-sm text-[#2D3436]">{item}</span>
+                        </li>
+                      ))}
+                    </ul>
+                    <div
+                      className="px-4 py-3 rounded-xl text-sm"
+                      style={{ backgroundColor: `${phase.color}10`, color: phase.color }}
+                    >
+                      <span className="font-medium">Objetivo:</span> {phase.objective}
+                    </div>
+                  </div>
+                </motion.div>
+              ))}
+            </div>
+
+            {/* Why This Approach */}
+            <div>
+              <h3 className="text-lg font-bold text-[#2D3436] mb-4">¿Por qué este enfoque?</h3>
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                {whyThisApproach.map((item, index) => (
+                  <motion.div
+                    key={item.title}
+                    initial={{ opacity: 0, y: 10 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ delay: 0.4 + index * 0.1 }}
+                    className="bg-white rounded-2xl border border-gray-100 shadow-sm p-5"
+                  >
+                    <span className="text-3xl mb-3 block">{item.icon}</span>
+                    <h4 className="font-bold text-[#2D3436] mb-1">{item.title}</h4>
+                    <p className="text-sm text-[#636E72]">{item.description}</p>
+                  </motion.div>
+                ))}
+              </div>
+            </div>
+
+            {/* Next Steps CTA */}
+            <motion.div
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: 0.6 }}
+              className="bg-[#00B894]/10 rounded-2xl border border-[#00B894]/20 p-6"
+            >
+              <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+                <div>
+                  <h3 className="text-xl font-bold text-[#2D3436] mb-3">¿Listos para comenzar?</h3>
+                  <div className="space-y-2">
+                    <div className="flex items-center gap-2 text-sm text-[#2D3436]">
+                      <Calendar size={16} className="text-[#00B894]" />
+                      <span><strong>Paso 1:</strong> Reunión de diagnóstico técnico (esta semana)</span>
+                    </div>
+                    <div className="flex items-center gap-2 text-sm text-[#2D3436]">
+                      <FileText size={16} className="text-[#00B894]" />
+                      <span><strong>Paso 2:</strong> Propuesta detallada con alcance y costos</span>
+                    </div>
+                    <div className="flex items-center gap-2 text-sm text-[#2D3436]">
+                      <Rocket size={16} className="text-[#00B894]" />
+                      <span><strong>Paso 3:</strong> Kick-off del piloto</span>
+                    </div>
+                  </div>
+                </div>
+                <button className="flex items-center gap-2 px-6 py-3 bg-[#00B894] text-white rounded-xl font-medium hover:bg-[#00A085] transition-colors">
+                  Agendar Reunión
+                  <ArrowRight size={18} />
+                </button>
+              </div>
+            </motion.div>
+
+            {/* Footer */}
+            <div className="text-center py-4">
+              <p className="text-sm text-[#636E72] mb-1">
+                Enfoque iterativo: medimos, aprendemos, mejoramos
+              </p>
+              <p className="text-xs text-[#B2BEC3]">
+                Powered by <span className="text-[#00B894] font-medium">Loopera</span>
+              </p>
+            </div>
           </motion.div>
         );
 
