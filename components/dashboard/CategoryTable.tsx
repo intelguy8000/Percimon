@@ -11,6 +11,7 @@ interface CategoryData {
 
 interface CategoryTableProps {
   data: CategoryData[];
+  title?: string;
 }
 
 const formatCurrency = (value: number): string => {
@@ -22,7 +23,7 @@ const formatCurrency = (value: number): string => {
   }).format(value);
 };
 
-export default function CategoryTable({ data }: CategoryTableProps) {
+export default function CategoryTable({ data, title = 'Venta por Categoría' }: CategoryTableProps) {
   const maxPercentage = Math.max(...data.map((d) => d.percentage));
 
   return (
@@ -33,7 +34,7 @@ export default function CategoryTable({ data }: CategoryTableProps) {
       className="bg-white rounded-2xl border border-gray-100 shadow-sm p-6"
     >
       <h3 className="text-lg font-bold text-[#2D3436] mb-6">
-        Venta por Categoría
+        {title}
       </h3>
       <div className="space-y-4">
         {/* Header */}
