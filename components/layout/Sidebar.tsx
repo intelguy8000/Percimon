@@ -21,7 +21,7 @@ const menuItems = [
   { href: '/predicciones', label: 'Predicciones', icon: TrendingUp },
   { href: '/pyg', label: 'P&G', icon: DollarSign },
   { href: '/configuracion', label: 'Configuración', icon: Settings },
-  { href: '/implementacion', label: '✨ Implementación', icon: Rocket, badge: 'Propuesta' },
+  { href: '/implementacion', label: 'Implementación', icon: Rocket, badge: 'Propuesta' },
 ];
 
 export default function Sidebar() {
