@@ -791,6 +791,7 @@ export interface HistoricalWeek {
   date: string;
   dateLabel: string;
   sales: number;
+  backtestPrediction?: number; // Model's prediction for this historical week (backtesting)
 }
 
 export interface PredictionData {
@@ -900,7 +901,7 @@ export function getPredictionData(storeId: string): PredictionData {
   // Trend calculation (weekly growth rate)
   const trend = 0.0018; // ~0.18% weekly growth = ~9.4% annual
 
-  // Generate historical data (last 26 weeks)
+  // Generate historical data (last 26 weeks) with backtesting predictions
   const historicalData: HistoricalWeek[] = [];
   for (let i = 25; i >= 0; i--) {
     const weekStart = new Date(today);
@@ -918,12 +919,19 @@ export function getPredictionData(storeId: string): PredictionData {
     });
 
     const weeklySales = salesData.reduce((sum, s) => sum + s.totalSales, 0);
+    const actualSales = weeklySales || Math.round(baseWeeklySales * (0.9 + Math.random() * 0.2));
+
+    // Generate backtesting prediction (what the model would have predicted)
+    // Add small random error (~3% MAPE) to simulate realistic backtesting
+    const errorPercent = (Math.random() - 0.5) * 0.06; // -3% to +3% error
+    const backtestPrediction = Math.round(actualSales * (1 + errorPercent));
 
     historicalData.push({
       week: 26 - i,
       date: weekStartStr,
       dateLabel: `${weekStart.getDate()} ${monthNames[weekStart.getMonth()]}`,
-      sales: weeklySales || Math.round(baseWeeklySales * (0.9 + Math.random() * 0.2)),
+      sales: actualSales,
+      backtestPrediction,
     });
   }
 

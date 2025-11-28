@@ -10,7 +10,6 @@ import {
   CartesianGrid,
   Tooltip,
   ResponsiveContainer,
-  Legend,
   ReferenceLine,
 } from 'recharts';
 import { Brain } from 'lucide-react';
@@ -42,35 +41,46 @@ const formatFullCurrency = (value: number): string => {
 interface ChartDataPoint {
   dateLabel: string;
   historicalSales?: number;
-  predictedSales?: number;
+  backtestPrediction?: number;
+  futurePrediction?: number;
   upperBound?: number;
   lowerBound?: number;
-  isPrediction: boolean;
+  isTransition?: boolean;
 }
 
 const CustomTooltip = ({ active, payload, label }: any) => {
   if (active && payload && payload.length) {
     const data = payload[0]?.payload;
-    const isPrediction = data?.isPrediction;
 
     return (
       <div className="bg-white px-4 py-3 rounded-xl shadow-lg border border-gray-100">
         <p className="text-sm font-medium text-[#2D3436] mb-2">{label}</p>
-        {!isPrediction && data?.historicalSales && (
+
+        {data?.historicalSales && (
           <p className="text-sm flex items-center gap-2">
             <span className="inline-block w-3 h-3 rounded-full bg-[#00B894]"></span>
-            Ventas: {formatFullCurrency(data.historicalSales)}
+            Ventas Reales: {formatFullCurrency(data.historicalSales)}
           </p>
         )}
-        {isPrediction && data?.predictedSales && (
+
+        {data?.backtestPrediction && !data?.futurePrediction && (
+          <p className="text-sm flex items-center gap-2 mt-1">
+            <span className="inline-block w-3 h-3 rounded-full bg-[#74B9FF]"></span>
+            Predicción Modelo: {formatFullCurrency(data.backtestPrediction)}
+          </p>
+        )}
+
+        {data?.futurePrediction && (
           <>
             <p className="text-sm flex items-center gap-2">
-              <span className="inline-block w-3 h-0.5 bg-[#00B894] border-dashed"></span>
-              Predicción: {formatFullCurrency(data.predictedSales)}
+              <span className="inline-block w-3 h-3 rounded-full bg-[#00B894]"></span>
+              Predicción: {formatFullCurrency(data.futurePrediction)}
             </p>
-            <p className="text-xs text-[#636E72] mt-1">
-              Rango: {formatFullCurrency(data.lowerBound)} - {formatFullCurrency(data.upperBound)}
-            </p>
+            {data?.lowerBound && data?.upperBound && (
+              <p className="text-xs text-[#636E72] mt-1">
+                Rango: {formatFullCurrency(data.lowerBound)} - {formatFullCurrency(data.upperBound)}
+              </p>
+            )}
           </>
         )}
       </div>
@@ -80,37 +90,44 @@ const CustomTooltip = ({ active, payload, label }: any) => {
 };
 
 export default function ForecastChart({ historicalData, predictionData }: ForecastChartProps) {
-  // Combine historical and prediction data
+  // Get the last historical value for continuity
+  const lastHistorical = historicalData[historicalData.length - 1];
+
+  // Build chart data with proper continuity
   const chartData: ChartDataPoint[] = [
+    // Historical data with backtesting
     ...historicalData.map((h) => ({
       dateLabel: h.dateLabel,
       historicalSales: h.sales,
-      predictedSales: undefined,
+      backtestPrediction: h.backtestPrediction,
+      futurePrediction: undefined,
       upperBound: undefined,
       lowerBound: undefined,
-      isPrediction: false,
     })),
-    // Add transition point (last historical + first prediction)
+    // Transition point: connects historical to prediction
+    // Use last historical value as the starting point of prediction line
     {
       dateLabel: predictionData[0]?.dateLabel || '',
       historicalSales: undefined,
-      predictedSales: predictionData[0]?.estimatedSales,
-      upperBound: predictionData[0]?.upperBound,
+      backtestPrediction: undefined,
+      futurePrediction: lastHistorical?.sales, // Start prediction from last real value
+      upperBound: predictionData[0]?.lowerBound,
       lowerBound: predictionData[0]?.lowerBound,
-      isPrediction: true,
+      isTransition: true,
     },
-    ...predictionData.slice(1).map((p) => ({
+    // Future predictions
+    ...predictionData.map((p) => ({
       dateLabel: p.dateLabel,
       historicalSales: undefined,
-      predictedSales: p.estimatedSales,
+      backtestPrediction: undefined,
+      futurePrediction: p.estimatedSales,
       upperBound: p.upperBound,
       lowerBound: p.lowerBound,
-      isPrediction: true,
     })),
   ];
 
-  // Find index where prediction starts
-  const predictionStartIndex = historicalData.length;
+  // Find the label where prediction starts (transition point)
+  const transitionLabel = predictionData[0]?.dateLabel || '';
 
   return (
     <motion.div
@@ -128,7 +145,7 @@ export default function ForecastChart({ historicalData, predictionData }: Foreca
             </h3>
           </div>
           <p className="text-sm text-[#636E72]">
-            Últimos 6 meses + próximas 12 semanas de proyección
+            Últimos 6 meses con backtesting + próximas 12 semanas de proyección
           </p>
         </div>
       </div>
@@ -163,7 +180,7 @@ export default function ForecastChart({ historicalData, predictionData }: Foreca
 
             {/* Reference line for prediction start */}
             <ReferenceLine
-              x={chartData[predictionStartIndex]?.dateLabel}
+              x={transitionLabel}
               stroke="#636E72"
               strokeDasharray="5 5"
               label={{
@@ -174,7 +191,7 @@ export default function ForecastChart({ historicalData, predictionData }: Foreca
               }}
             />
 
-            {/* Confidence band (area) */}
+            {/* Confidence band for future predictions */}
             <Area
               type="monotone"
               dataKey="upperBound"
@@ -190,7 +207,19 @@ export default function ForecastChart({ historicalData, predictionData }: Foreca
               fillOpacity={1}
             />
 
-            {/* Historical sales line */}
+            {/* Backtesting prediction line (historical zone) */}
+            <Line
+              type="monotone"
+              dataKey="backtestPrediction"
+              name="Predicción Modelo"
+              stroke="#74B9FF"
+              strokeWidth={2}
+              strokeDasharray="6 3"
+              dot={false}
+              connectNulls={false}
+            />
+
+            {/* Historical sales line (solid green) */}
             <Line
               type="monotone"
               dataKey="historicalSales"
@@ -201,36 +230,38 @@ export default function ForecastChart({ historicalData, predictionData }: Foreca
               connectNulls={false}
             />
 
-            {/* Prediction line */}
+            {/* Future prediction line (dashed green) */}
             <Line
               type="monotone"
-              dataKey="predictedSales"
-              name="Predicción"
+              dataKey="futurePrediction"
+              name="Predicción Futura"
               stroke="#00B894"
               strokeWidth={2.5}
               strokeDasharray="8 4"
               dot={false}
               connectNulls={true}
             />
-
-            <Legend
-              formatter={(value) => (
-                <span className="text-xs text-[#636E72]">{value}</span>
-              )}
-            />
           </ComposedChart>
         </ResponsiveContainer>
       </div>
 
-      {/* Legend info */}
-      <div className="mt-4 flex items-center justify-center gap-6 text-xs text-[#636E72]">
+      {/* Custom Legend */}
+      <div className="mt-4 flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-xs text-[#636E72]">
         <div className="flex items-center gap-2">
           <div className="w-6 h-0.5 bg-[#00B894]"></div>
           <span>Ventas Reales</span>
         </div>
         <div className="flex items-center gap-2">
-          <div className="w-6 h-0.5 bg-[#00B894] border-dashed" style={{ borderTop: '2px dashed #00B894', height: 0 }}></div>
-          <span>Predicción</span>
+          <svg width="24" height="2" className="overflow-visible">
+            <line x1="0" y1="1" x2="24" y2="1" stroke="#74B9FF" strokeWidth="2" strokeDasharray="6 3" />
+          </svg>
+          <span>Predicción Modelo (Backtesting)</span>
+        </div>
+        <div className="flex items-center gap-2">
+          <svg width="24" height="2" className="overflow-visible">
+            <line x1="0" y1="1" x2="24" y2="1" stroke="#00B894" strokeWidth="2" strokeDasharray="8 4" />
+          </svg>
+          <span>Predicción Futura</span>
         </div>
         <div className="flex items-center gap-2">
           <div className="w-6 h-3 bg-[#00B894]/20 rounded"></div>
