@@ -1,7 +1,6 @@
 'use client';
 
 import { motion } from 'framer-motion';
-import { useState } from 'react';
 import { Activity } from 'lucide-react';
 
 interface ValidationMetricsProps {
@@ -22,31 +21,37 @@ const formatCurrencyCompact = (value: number): string => {
 
 interface MetricInfo {
   label: string;
+  fullName: string;
   value: string;
-  tooltip: string;
+  explanation: string;
   color: string;
 }
 
 export default function ValidationMetrics({ mae, mape, r2 }: ValidationMetricsProps) {
-  const [activeTooltip, setActiveTooltip] = useState<string | null>(null);
+  const accuracy = (100 - mape).toFixed(1);
+  const explainedVariance = Math.round(r2 * 100);
+  const unexplainedVariance = 100 - explainedVariance;
 
   const metrics: MetricInfo[] = [
     {
       label: 'MAE',
+      fullName: 'Error Absoluto Medio',
       value: formatCurrencyCompact(mae),
-      tooltip: 'Error Absoluto Medio: Promedio de las diferencias absolutas entre predicciones y valores reales.',
+      explanation: `En promedio, nuestras predicciones se desvían ${formatCurrencyCompact(mae)} de la realidad. Para un negocio con ventas semanales de ~$120M, esto representa un margen de error muy bajo.`,
       color: '#00B894',
     },
     {
       label: 'MAPE',
+      fullName: 'Error Porcentual',
       value: `${mape}%`,
-      tooltip: 'Error Porcentual Absoluto Medio: Indica el error promedio como porcentaje del valor real.',
+      explanation: `Las predicciones tienen una precisión del ${accuracy}%. Un MAPE menor a 5% se considera excelente en retail. Puedes confiar en estos números para planificar inventario y personal.`,
       color: '#00CEC9',
     },
     {
       label: 'R²',
+      fullName: 'Coeficiente de Determinación',
       value: r2.toString(),
-      tooltip: 'Coeficiente de Determinación: Proporción de varianza explicada por el modelo (0-1, mayor es mejor).',
+      explanation: `El modelo explica el ${explainedVariance}% del comportamiento de tus ventas. El ${unexplainedVariance}% restante corresponde a factores impredecibles (clima extremo, eventos inesperados, etc.).`,
       color: '#74B9FF',
     },
   ];
@@ -58,7 +63,7 @@ export default function ValidationMetrics({ mae, mape, r2 }: ValidationMetricsPr
       transition={{ delay: 0.5 }}
       className="bg-white rounded-2xl border border-gray-100 shadow-sm p-6"
     >
-      <div className="flex items-center gap-2 mb-4">
+      <div className="flex items-center gap-2 mb-6">
         <Activity size={20} className="text-[#00CEC9]" />
         <h3 className="text-lg font-bold text-[#2D3436]">
           Métricas de Validación
@@ -66,40 +71,31 @@ export default function ValidationMetrics({ mae, mape, r2 }: ValidationMetricsPr
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        {metrics.map((metric) => (
-          <div
+        {metrics.map((metric, index) => (
+          <motion.div
             key={metric.label}
-            className="relative group"
-            onMouseEnter={() => setActiveTooltip(metric.label)}
-            onMouseLeave={() => setActiveTooltip(null)}
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.1 + index * 0.1 }}
+            className="p-5 rounded-xl"
+            style={{ backgroundColor: `${metric.color}10` }}
           >
-            <div
-              className="p-4 rounded-xl cursor-help transition-all hover:shadow-md"
-              style={{ backgroundColor: `${metric.color}10` }}
+            <p className="text-xs font-semibold text-[#636E72] uppercase tracking-wider mb-1">
+              {metric.label}
+            </p>
+            <p
+              className="text-3xl font-bold mb-3"
+              style={{ color: metric.color }}
             >
-              <p className="text-xs font-semibold text-[#636E72] uppercase tracking-wider mb-1">
-                {metric.label}
-              </p>
-              <p
-                className="text-2xl font-bold"
-                style={{ color: metric.color }}
-              >
-                {metric.value}
-              </p>
-            </div>
-
-            {/* Tooltip */}
-            {activeTooltip === metric.label && (
-              <motion.div
-                initial={{ opacity: 0, y: 5 }}
-                animate={{ opacity: 1, y: 0 }}
-                className="absolute bottom-full left-1/2 transform -translate-x-1/2 mb-2 px-3 py-2 bg-[#2D3436] text-white text-xs rounded-lg shadow-lg z-10 w-56"
-              >
-                {metric.tooltip}
-                <div className="absolute top-full left-1/2 transform -translate-x-1/2 border-4 border-transparent border-t-[#2D3436]"></div>
-              </motion.div>
-            )}
-          </div>
+              {metric.value}
+            </p>
+            <p className="text-xs font-medium text-[#2D3436] mb-2">
+              {metric.fullName}
+            </p>
+            <p className="text-xs text-[#636E72] leading-relaxed">
+              {metric.explanation}
+            </p>
+          </motion.div>
         ))}
       </div>
     </motion.div>
