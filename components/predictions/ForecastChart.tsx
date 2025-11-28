@@ -41,11 +41,11 @@ const formatFullCurrency = (value: number): string => {
 interface ChartDataPoint {
   dateLabel: string;
   historicalSales?: number;
+  historicalArea?: number;
   backtestPrediction?: number;
   futurePrediction?: number;
   upperBound?: number;
   lowerBound?: number;
-  isTransition?: boolean;
 }
 
 const CustomTooltip = ({ active, payload, label }: any) => {
@@ -70,7 +70,7 @@ const CustomTooltip = ({ active, payload, label }: any) => {
           </p>
         )}
 
-        {data?.futurePrediction && (
+        {data?.futurePrediction && !data?.historicalSales && (
           <>
             <p className="text-sm flex items-center gap-2">
               <span className="inline-block w-3 h-3 rounded-full bg-[#00B894]"></span>
@@ -95,30 +95,32 @@ export default function ForecastChart({ historicalData, predictionData }: Foreca
 
   // Build chart data with proper continuity
   const chartData: ChartDataPoint[] = [
-    // Historical data with backtesting
-    ...historicalData.map((h) => ({
+    // Historical data with backtesting and area shading
+    ...historicalData.slice(0, -1).map((h) => ({
       dateLabel: h.dateLabel,
       historicalSales: h.sales,
+      historicalArea: h.sales, // For shading under historical line
       backtestPrediction: h.backtestPrediction,
       futurePrediction: undefined,
       upperBound: undefined,
       lowerBound: undefined,
     })),
-    // Transition point: connects historical to prediction
-    // Use last historical value as the starting point of prediction line
+    // Last historical point - TRANSITION POINT
+    // This point has BOTH historicalSales AND futurePrediction to close the gap
     {
-      dateLabel: predictionData[0]?.dateLabel || '',
-      historicalSales: undefined,
-      backtestPrediction: undefined,
-      futurePrediction: lastHistorical?.sales, // Start prediction from last real value
-      upperBound: predictionData[0]?.lowerBound,
-      lowerBound: predictionData[0]?.lowerBound,
-      isTransition: true,
+      dateLabel: lastHistorical.dateLabel,
+      historicalSales: lastHistorical.sales,
+      historicalArea: lastHistorical.sales,
+      backtestPrediction: lastHistorical.backtestPrediction,
+      futurePrediction: lastHistorical.sales, // Start prediction here (same value)
+      upperBound: undefined,
+      lowerBound: undefined,
     },
     // Future predictions
     ...predictionData.map((p) => ({
       dateLabel: p.dateLabel,
       historicalSales: undefined,
+      historicalArea: undefined,
       backtestPrediction: undefined,
       futurePrediction: p.estimatedSales,
       upperBound: p.upperBound,
@@ -126,8 +128,8 @@ export default function ForecastChart({ historicalData, predictionData }: Foreca
     })),
   ];
 
-  // Find the label where prediction starts (transition point)
-  const transitionLabel = predictionData[0]?.dateLabel || '';
+  // Find the label where prediction starts (last historical point)
+  const transitionLabel = lastHistorical?.dateLabel || '';
 
   return (
     <motion.div
@@ -154,9 +156,15 @@ export default function ForecastChart({ historicalData, predictionData }: Foreca
         <ResponsiveContainer width="100%" height="100%">
           <ComposedChart data={chartData} margin={{ top: 20, right: 30, left: 10, bottom: 5 }}>
             <defs>
+              {/* Gradient for future confidence band */}
               <linearGradient id="confidenceBand" x1="0" y1="0" x2="0" y2="1">
                 <stop offset="5%" stopColor="#00B894" stopOpacity={0.2} />
                 <stop offset="95%" stopColor="#00B894" stopOpacity={0.05} />
+              </linearGradient>
+              {/* Gradient for historical area (very subtle) */}
+              <linearGradient id="historicalArea" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="5%" stopColor="#00B894" stopOpacity={0.12} />
+                <stop offset="95%" stopColor="#00B894" stopOpacity={0.03} />
               </linearGradient>
             </defs>
             <CartesianGrid strokeDasharray="3 3" stroke="#E5E7EB" />
@@ -189,6 +197,15 @@ export default function ForecastChart({ historicalData, predictionData }: Foreca
                 fill: '#636E72',
                 fontSize: 11,
               }}
+            />
+
+            {/* Historical area shading (subtle green under historical line) */}
+            <Area
+              type="monotone"
+              dataKey="historicalArea"
+              stroke="none"
+              fill="url(#historicalArea)"
+              fillOpacity={1}
             />
 
             {/* Confidence band for future predictions */}
@@ -230,7 +247,7 @@ export default function ForecastChart({ historicalData, predictionData }: Foreca
               connectNulls={false}
             />
 
-            {/* Future prediction line (dashed green) */}
+            {/* Future prediction line (dashed green) - connects at transition point */}
             <Line
               type="monotone"
               dataKey="futurePrediction"
@@ -248,8 +265,8 @@ export default function ForecastChart({ historicalData, predictionData }: Foreca
       {/* Custom Legend */}
       <div className="mt-4 flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-xs text-[#636E72]">
         <div className="flex items-center gap-2">
-          <div className="w-6 h-0.5 bg-[#00B894]"></div>
-          <span>Ventas Reales</span>
+          <div className="w-6 h-3 bg-[#00B894]/10 rounded border-t-2 border-[#00B894]"></div>
+          <span>Ventas Reales (Histórico)</span>
         </div>
         <div className="flex items-center gap-2">
           <svg width="24" height="2" className="overflow-visible">
