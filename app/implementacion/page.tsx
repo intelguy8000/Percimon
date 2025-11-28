@@ -60,12 +60,12 @@ const implementationPhases = [
     weeks: 'Sem 13-16',
     color: '#00B894',
     items: [
-      'Rollout a las 5 tiendas del piloto',
+      'Rollout a las 22 tiendas de Percimon',
       'Reportes automáticos semanales',
       'KPIs personalizados por rol',
       'Go-live y soporte continuo',
     ],
-    objective: 'Sistema 100% operativo',
+    objective: 'Sistema 100% operativo en toda la cadena',
   },
 ];
 
@@ -103,6 +103,37 @@ export default function ImplementacionPage() {
         <p className="text-white/90 max-w-2xl">
           Plan propuesto para llevar Percimon Analytics a producción
         </p>
+      </motion.div>
+
+      {/* Loopera Branding Card */}
+      <motion.div
+        initial={{ opacity: 0, y: 20 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ delay: 0.05 }}
+        className="bg-white rounded-2xl border border-[#E0E0E0] shadow-sm p-8 text-center"
+      >
+        <p className="text-sm text-[#636E72] mb-2">Propuesta presentada por</p>
+        <a
+          href="https://www.loopera.co/"
+          target="_blank"
+          rel="noopener noreferrer"
+          className="inline-block"
+        >
+          <h2 className="text-3xl font-bold text-[#00B894] hover:text-[#00A085] transition-colors mb-2">
+            Loopera
+          </h2>
+        </a>
+        <p className="text-sm text-[#636E72] italic mb-3">
+          &ldquo;Transformamos datos en decisiones inteligentes&rdquo;
+        </p>
+        <a
+          href="https://www.loopera.co/"
+          target="_blank"
+          rel="noopener noreferrer"
+          className="text-sm text-[#00B894] hover:underline"
+        >
+          www.loopera.co
+        </a>
       </motion.div>
 
       {/* Timeline Visual */}
