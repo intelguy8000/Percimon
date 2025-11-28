@@ -404,8 +404,8 @@ export default function LimonPage() {
       // Show typing indicator
       setIsTyping(true);
 
-      // Calculate delay based on message length
-      const typingDelay = 1500 + Math.random() * 1000;
+      // Show typing briefly then display message (1 second total)
+      const typingDelay = 600;
 
       playbackRef.current = setTimeout(() => {
         setIsTyping(false);
@@ -419,10 +419,10 @@ export default function LimonPage() {
         setDisplayMessages((prev) => [...prev, displayMsg]);
         setCurrentMessageIndex((prev) => prev + 1);
 
-        // Schedule next message
+        // Schedule next message (400ms pause between messages = ~1s total per message)
         playbackRef.current = setTimeout(() => {
           playNextMessage();
-        }, 800);
+        }, 400);
       }, typingDelay);
     }
   }, [selectedScenario, currentMessageIndex, isPaused, activeAgents]);
@@ -766,11 +766,11 @@ export default function LimonPage() {
             </motion.button>
           )}
         </div>
-        <p className="text-xs text-[#B2BEC3] mt-2 text-center">
-          {isComplete
-            ? 'El escenario ha terminado. Puedes reiniciar o volver a elegir otro.'
-            : `Mensaje ${Math.min(currentMessageIndex + 1, selectedScenario.messages.length)} de ${selectedScenario.messages.length}`}
-        </p>
+        {isComplete && (
+          <p className="text-xs text-[#B2BEC3] mt-2 text-center">
+            El escenario ha terminado. Puedes reiniciar o volver a elegir otro.
+          </p>
+        )}
       </div>
     </div>
   );
