@@ -1,36 +1,133 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Percimon Analytics Dashboard
 
-## Getting Started
+Dashboard de analítica empresarial para Percimon, cadena colombiana de helados de yogurt saludable con 22 tiendas.
 
-First, run the development server:
+**URL en producción:** https://percimon-loop-ai.vercel.app
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+## Stack Tecnológico
+
+- **Framework:** Next.js 16 (App Router)
+- **Lenguaje:** TypeScript
+- **Estilos:** Tailwind CSS
+- **Gráficos:** Recharts
+- **Animaciones:** Framer Motion
+- **Iconos:** Lucide React
+- **Deploy:** Vercel
+
+## Estructura del Proyecto
+
+```
+percimon-dashboard/
+├── app/
+│   ├── layout.tsx           # Layout principal con sidebar
+│   ├── page.tsx             # Redirect a /dashboard
+│   ├── dashboard/
+│   │   └── page.tsx         # Dashboard principal con 5 tabs
+│   ├── limon/
+│   │   └── page.tsx         # Asistente IA conversacional
+│   ├── predicciones/
+│   │   └── page.tsx         # Predicciones de demanda
+│   ├── pyg/
+│   │   └── page.tsx         # Estado de Pérdidas y Ganancias
+│   ├── configuracion/
+│   │   └── page.tsx         # Configuración de tiendas
+│   └── implementacion/
+│       └── page.tsx         # Roadmap de implementación
+├── components/
+│   ├── ui/                  # Componentes base (Card, Button, etc.)
+│   ├── layout/
+│   │   └── Sidebar.tsx      # Navegación lateral
+│   └── dashboard/           # Componentes de visualización
+│       ├── KPICard.tsx
+│       ├── SalesLineChart.tsx
+│       ├── HourlyBarChart.tsx
+│       ├── CategoryTable.tsx
+│       ├── EmployeeRanking.tsx
+│       ├── YearComparisonChart.tsx
+│       ├── MonthComparisonChart.tsx
+│       ├── WeeklyPatternChart.tsx
+│       ├── SalesHeatmap.tsx
+│       └── TemperatureChart.tsx
+├── contexts/
+│   └── FilterContext.tsx    # Estado global de filtros
+├── data/
+│   └── mockData.ts          # Datos de demostración
+└── lib/
+    └── utils.ts             # Utilidades compartidas
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Páginas
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+### Dashboard (`/dashboard`)
+Dashboard principal organizado en 5 tabs:
+- **Resumen:** KPIs principales y gráficos resumen
+- **Ventas:** Análisis detallado de ventas por hora y categoría
+- **Comparativo:** Comparación año vs año, mes vs mes, patrón semanal
+- **Análisis:** Mapa de calor de ventas y correlación con temperatura
+- **Equipo:** Ranking de empleados y métricas por persona
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+### Limón (`/limon`)
+Asistente IA conversacional estilo ChatGPT para consultas de negocio.
 
-## Learn More
+### Predicciones (`/predicciones`)
+Sistema de predicción de demanda con modelo de IA.
 
-To learn more about Next.js, take a look at the following resources:
+### P&G (`/pyg`)
+Estado de Pérdidas y Ganancias estructurado con:
+- Secciones: Ingresos, Costo de Ventas, Gastos Operativos, Impuestos
+- Subtotales: Utilidad Bruta, Utilidad Operacional
+- Total: Utilidad Neta destacada
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+### Configuración (`/configuracion`)
+Gestión de tiendas y parámetros del sistema.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+### Implementación (`/implementacion`)
+Roadmap de implementación en 4 fases:
+1. **Piloto** (Sem 1-4): Integración POS, Dashboard MVP
+2. **Experimentación** (Sem 5-8): Modelo predictivo, Limón básico
+3. **Refinamiento** (Sem 9-12): Sub-agentes, versión móvil
+4. **Producción** (Sem 13-16): Rollout 22 tiendas
 
-## Deploy on Vercel
+## Colores de Marca
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+```css
+--percimon-green: #00B894
+--percimon-teal: #00CEC9
+--text-dark: #2D3436
+--text-gray: #636E72
+--text-light: #B2BEC3
+```
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## Desarrollo Local
+
+```bash
+# Instalar dependencias
+npm install
+
+# Ejecutar en desarrollo
+npm run dev
+
+# Build de producción
+npm run build
+
+# Deploy a Vercel
+vercel --prod
+```
+
+## Variables de Entorno
+
+No se requieren variables de entorno para este demo. Los datos son mock.
+
+## Deploy
+
+El proyecto está configurado para deploy automático en Vercel:
+- **Producción:** https://percimon-loop-ai.vercel.app
+- **Alias personalizado:** Configurado mediante `vercel alias`
+
+## Contacto
+
+Desarrollado por **Loopera** - https://www.loopera.co
+
+---
+
+*"Transformamos datos en decisiones inteligentes"*
