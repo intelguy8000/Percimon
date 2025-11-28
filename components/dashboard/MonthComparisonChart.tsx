@@ -94,7 +94,7 @@ export default function MonthComparisonChart({
       initial={{ opacity: 0, y: 20 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ delay: 0.1 }}
-      className="bg-white rounded-2xl border border-gray-100 shadow-sm p-6"
+      className="bg-white rounded-2xl border border-gray-100 shadow-sm p-6 h-full flex flex-col"
     >
       <div className="flex flex-col gap-4 mb-6">
         <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4">
@@ -150,7 +150,7 @@ export default function MonthComparisonChart({
         </div>
       </div>
 
-      <div className="h-[280px]">
+      <div className="flex-1 min-h-[280px]">
         <ResponsiveContainer width="100%" height="100%">
           <LineChart data={chartData} margin={{ top: 5, right: 20, left: 10, bottom: 5 }}>
             <CartesianGrid strokeDasharray="3 3" stroke="#E5E7EB" />

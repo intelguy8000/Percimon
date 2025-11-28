@@ -291,25 +291,19 @@ export default function DashboardPage() {
             exit={{ opacity: 0, y: -10 }}
             className="space-y-6"
           >
-            <div className="grid grid-cols-1 lg:grid-cols-5 gap-6">
-              {/* Left Column - Heatmap (60%) */}
-              <div className="lg:col-span-3">
-                <SalesHeatmap
-                  data={advancedData.heatmap.data}
-                  maxValue={advancedData.heatmap.maxValue}
-                  minValue={advancedData.heatmap.minValue}
-                />
-              </div>
+            {/* Heatmap - Full width */}
+            <SalesHeatmap
+              data={advancedData.heatmap.data}
+              maxValue={advancedData.heatmap.maxValue}
+              minValue={advancedData.heatmap.minValue}
+            />
 
-              {/* Right Column - Temperature (40%) */}
-              <div className="lg:col-span-2">
-                <TemperatureChart
-                  data={advancedData.temperature.data}
-                  correlation={advancedData.temperature.correlation}
-                  insight={advancedData.temperature.insight}
-                />
-              </div>
-            </div>
+            {/* Temperature Correlation - Full width */}
+            <TemperatureChart
+              data={advancedData.temperature.data}
+              correlation={advancedData.temperature.correlation}
+              insight={advancedData.temperature.insight}
+            />
           </motion.div>
         );
 
