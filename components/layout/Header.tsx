@@ -2,7 +2,7 @@
 
 import { usePathname } from 'next/navigation';
 import { motion } from 'framer-motion';
-import { Calendar, ChevronDown, Store } from 'lucide-react';
+import { StoreSelector, DateRangePicker } from '@/components/ui';
 
 const pageTitles: Record<string, string> = {
   '/dashboard': 'Dashboard',
@@ -24,6 +24,8 @@ export default function Header() {
   const pathname = usePathname();
   const title = pageTitles[pathname] || 'Dashboard';
   const description = pageDescriptions[pathname] || '';
+
+  const showFilters = pathname !== '/configuracion' && pathname !== '/limon';
 
   return (
     <motion.header
@@ -54,25 +56,14 @@ export default function Header() {
         </div>
 
         {/* Filters section */}
-        {pathname !== '/configuracion' && pathname !== '/limon' && (
+        {showFilters && (
           <motion.div
             initial={{ opacity: 0, x: 20 }}
             animate={{ opacity: 1, x: 0 }}
             className="flex flex-wrap items-center gap-3"
           >
-            {/* Date Range Filter */}
-            <button className="flex items-center gap-2 px-4 py-2.5 bg-[#F8FFFE] border border-gray-200 rounded-xl text-sm text-[#2D3436] hover:border-[#00B894] transition-colors">
-              <Calendar size={16} className="text-[#636E72]" />
-              <span>Últimos 30 días</span>
-              <ChevronDown size={16} className="text-[#B2BEC3]" />
-            </button>
-
-            {/* Store Filter */}
-            <button className="flex items-center gap-2 px-4 py-2.5 bg-[#F8FFFE] border border-gray-200 rounded-xl text-sm text-[#2D3436] hover:border-[#00B894] transition-colors">
-              <Store size={16} className="text-[#636E72]" />
-              <span>Todas las tiendas</span>
-              <ChevronDown size={16} className="text-[#B2BEC3]" />
-            </button>
+            <DateRangePicker />
+            <StoreSelector />
           </motion.div>
         )}
       </div>

@@ -1,85 +1,170 @@
 'use client';
 
-import { motion } from 'framer-motion';
-import { Card } from '@/components/ui';
-import { BarChart3, TrendingUp, Users, ShoppingBag } from 'lucide-react';
+import { useMemo } from 'react';
+import {
+  ShoppingBag,
+  TrendingUp,
+  Receipt,
+  Target,
+  CreditCard,
+  FileText,
+  Users,
+  Maximize2,
+} from 'lucide-react';
+import { useFilters } from '@/contexts/FilterContext';
+import {
+  KPICard,
+  SalesLineChart,
+  HourlyBarChart,
+  CategoryTable,
+  EmployeeRanking,
+} from '@/components/dashboard';
+import {
+  getTodaySales,
+  getYesterdaySales,
+  getMonthAccumulatedSales,
+  getProjectedMonthSales,
+  getMonthBudget,
+  getAverageTicket,
+  getTotalTransactions,
+  getSalesPerEmployee,
+  getSalesPerSquareMeter,
+  getLast7DaysSales,
+  getHourlySales,
+  getSalesByCategory,
+  getEmployeeRanking,
+} from '@/data/mockData';
 
 export default function DashboardPage() {
+  const { selectedStore, dateRange } = useFilters();
+
+  // Memoize data calculations
+  const kpiData = useMemo(() => {
+    const todaySales = getTodaySales(selectedStore);
+    const yesterdaySales = getYesterdaySales(selectedStore);
+    const monthAccumulated = getMonthAccumulatedSales(selectedStore);
+    const monthProjected = getProjectedMonthSales(selectedStore);
+    const monthBudget = getMonthBudget(selectedStore);
+    const budgetPercentage = (monthAccumulated / monthBudget) * 100;
+    const avgTicket = getAverageTicket(selectedStore, dateRange.start, dateRange.end);
+    const transactions = getTotalTransactions(selectedStore, dateRange.start, dateRange.end);
+    const salesPerEmployee = getSalesPerEmployee(selectedStore, dateRange.start, dateRange.end);
+    const salesPerM2 = getSalesPerSquareMeter(selectedStore, dateRange.start, dateRange.end);
+
+    return {
+      todaySales,
+      yesterdaySales,
+      monthAccumulated,
+      monthProjected,
+      budgetPercentage,
+      avgTicket,
+      transactions,
+      salesPerEmployee,
+      salesPerM2,
+    };
+  }, [selectedStore, dateRange]);
+
+  const chartData = useMemo(() => {
+    return {
+      last7Days: getLast7DaysSales(selectedStore),
+      hourly: getHourlySales(selectedStore),
+      categories: getSalesByCategory(selectedStore, dateRange.start, dateRange.end),
+      employees: getEmployeeRanking(selectedStore, dateRange.start, dateRange.end),
+    };
+  }, [selectedStore, dateRange]);
+
   return (
     <div className="space-y-6">
-      {/* Welcome message */}
-      <motion.div
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        className="bg-gradient-to-r from-[#00B894] to-[#00CEC9] rounded-2xl p-8 text-white"
-      >
-        <h2 className="text-2xl font-bold mb-2">
-          Bienvenido al Dashboard Percimon
-        </h2>
-        <p className="text-white/90 max-w-2xl">
-          Tu centro de control para análisis de ventas, métricas de rendimiento y
-          predicciones inteligentes para los 22 locales de la cadena.
-        </p>
-      </motion.div>
-
-      {/* Placeholder KPIs */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-        {[
-          { icon: ShoppingBag, label: 'Ventas del Mes', value: '$124.5M', color: '#00B894' },
-          { icon: Users, label: 'Transacciones', value: '4,832', color: '#00CEC9' },
-          { icon: BarChart3, label: 'Ticket Promedio', value: '$25,780', color: '#FDCB6E' },
-          { icon: TrendingUp, label: 'Crecimiento', value: '+12.5%', color: '#00B894' },
-        ].map((kpi, index) => (
-          <motion.div
-            key={kpi.label}
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: index * 0.1 }}
-          >
-            <Card hover>
-              <div className="flex items-start justify-between">
-                <div>
-                  <p className="text-sm text-[#636E72] mb-1">{kpi.label}</p>
-                  <p className="text-2xl font-bold text-[#2D3436]">{kpi.value}</p>
-                </div>
-                <div
-                  className="p-3 rounded-xl"
-                  style={{ backgroundColor: `${kpi.color}15` }}
-                >
-                  <kpi.icon size={24} style={{ color: kpi.color }} />
-                </div>
-              </div>
-            </Card>
-          </motion.div>
-        ))}
+      {/* KPIs Row 1 */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <KPICard
+          label="Venta del Día"
+          value={kpiData.todaySales}
+          previousValue={kpiData.yesterdaySales}
+          format="currency"
+          icon={ShoppingBag}
+          color="#00B894"
+          delay={0}
+        />
+        <KPICard
+          label="Venta Acumulada Mes"
+          value={kpiData.monthAccumulated}
+          format="currencyCompact"
+          icon={TrendingUp}
+          color="#00CEC9"
+          delay={1}
+        />
+        <KPICard
+          label="Venta Proyectada Cierre"
+          value={kpiData.monthProjected}
+          format="currencyCompact"
+          icon={Target}
+          color="#74B9FF"
+          delay={2}
+        />
+        <KPICard
+          label="Venta vs Presupuesto"
+          value={kpiData.budgetPercentage}
+          format="percentage"
+          icon={Receipt}
+          color={kpiData.budgetPercentage >= 100 ? '#00B894' : '#FDCB6E'}
+          delay={3}
+        />
       </div>
 
-      {/* Construction notice */}
-      <Card>
-        <div className="flex flex-col items-center justify-center py-12 text-center">
-          <motion.div
-            animate={{
-              scale: [1, 1.1, 1],
-              rotate: [0, 5, -5, 0]
-            }}
-            transition={{
-              duration: 2,
-              repeat: Infinity,
-              repeatType: 'reverse'
-            }}
-            className="w-20 h-20 bg-[#00B894]/10 rounded-full flex items-center justify-center mb-4"
-          >
-            <BarChart3 size={40} className="text-[#00B894]" />
-          </motion.div>
-          <h3 className="text-xl font-bold text-[#2D3436] mb-2">
-            Dashboard Percimon - En construcción
-          </h3>
-          <p className="text-[#636E72] max-w-md">
-            Estamos preparando gráficas interactivas, métricas en tiempo real
-            y análisis detallado de tus ventas. ¡Muy pronto!
-          </p>
+      {/* KPIs Row 2 */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <KPICard
+          label="Ticket Promedio"
+          value={kpiData.avgTicket}
+          format="currency"
+          icon={CreditCard}
+          color="#A29BFE"
+          delay={4}
+        />
+        <KPICard
+          label="Cantidad de Facturas"
+          value={kpiData.transactions}
+          format="number"
+          icon={FileText}
+          color="#FDCB6E"
+          delay={5}
+        />
+        <KPICard
+          label="Venta por Empleado"
+          value={kpiData.salesPerEmployee}
+          format="currencyCompact"
+          icon={Users}
+          color="#E17055"
+          delay={6}
+        />
+        <KPICard
+          label="Venta por m²"
+          value={kpiData.salesPerM2}
+          format="currency"
+          icon={Maximize2}
+          color="#00B894"
+          delay={7}
+        />
+      </div>
+
+      {/* Charts Grid */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        {/* Left Column */}
+        <div className="space-y-6">
+          <SalesLineChart data={chartData.last7Days} />
+          <HourlyBarChart data={chartData.hourly} />
         </div>
-      </Card>
+
+        {/* Right Column */}
+        <div className="space-y-6">
+          <CategoryTable data={chartData.categories} />
+          <EmployeeRanking
+            data={chartData.employees}
+            showStore={selectedStore === 'all'}
+          />
+        </div>
+      </div>
     </div>
   );
 }
